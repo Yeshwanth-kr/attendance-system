@@ -1,0 +1,24 @@
+{
+  "name": "attendance-system-backend",
+  "version": "1.0.0",
+  "description": "Attendance System backend",
+  "author": "Yeshwanth Krishna",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "mock:scan": "node scripts/mock-scanner.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "mysql2": "^3.11.3",
+    "sequelize": "^6.37.3",
+    "socket.io": "^4.7.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.4"
+  }
+}

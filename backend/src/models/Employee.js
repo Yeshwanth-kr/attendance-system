@@ -30,6 +30,10 @@ const Employee = sequelize.define(
       type: DataTypes.STRING(200),
       allowNull: true
     },
+    contact_number: {
+      type: DataTypes.STRING(20),
+      allowNull: true
+    },
     firm_name: {
       type: DataTypes.STRING(200),
       allowNull: true

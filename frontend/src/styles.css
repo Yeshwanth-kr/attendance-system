@@ -128,6 +128,7 @@ select {
   display: grid;
   gap: 1rem;
   grid-template-columns: minmax(250px, 320px) 1fr;
+  align-items: start;
 }
 
 .panel {
@@ -176,6 +177,11 @@ select {
 .employee-form {
   display: grid;
   gap: 0.7rem;
+  min-width: 0;
+}
+
+.employee-form > * {
+  min-width: 0;
 }
 
 .employee-form label {
@@ -183,6 +189,33 @@ select {
   gap: 0.35rem;
   color: var(--text-muted);
   font-size: 0.95rem;
+  min-width: 0;
+}
+
+.employee-form input,
+.employee-form select {
+  width: 100%;
+  min-width: 0;
+}
+
+.employee-form input[type='file'] {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.photo-upload-hint {
+  margin: -0.2rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.employee-photo-preview {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #f6fbff;
 }
 
 .checkbox-line {
@@ -196,9 +229,22 @@ select {
   gap: 0.6rem;
 }
 
+.employee-form-panel {
+  overflow: visible;
+}
+
 .table-panel {
-  overflow: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   position: relative;
+  min-height: 0;
+}
+
+.employees-table-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 
 .employee-search-row {
@@ -419,7 +465,7 @@ tbody .sticky-actions {
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.45rem 1.2rem;
+  gap: 1rem 1.2rem;
   align-content: start;
   font-size: clamp(1rem, 1.7vw, 1.34rem);
 }
@@ -471,60 +517,76 @@ tbody .sticky-actions {
   padding: 1rem;
 }
 
+.id-card-stack {
+  display: grid;
+  grid-template-columns: repeat(2, 53.98mm);
+  gap: 1.8mm;
+  align-items: start;
+}
+
 .id-card-printable {
   width: 53.98mm;
   height: 85.60mm;
-  background: #f8fbff;
-  color: #13304d;
-  border: 0.5mm solid #1f4e7f;
+  background: #fffefb;
+  color: #171717;
+  border: 0.35mm solid #4c4c4c;
   border-radius: 2mm;
-  padding: 2mm 2mm 1.8mm;
+  padding: 1.4mm 1.6mm;
   display: grid;
   grid-template-rows: auto 1fr;
-  gap: 1.5mm;
+  gap: 1.2mm;
   overflow: hidden;
   box-shadow: 0 12px 30px rgba(13, 32, 54, 0.18);
+  font-family: 'Arial Narrow', 'Trebuchet MS', 'Segoe UI', sans-serif;
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }
 
-.id-card-printable h1 {
-  margin: 0;
-  font-size: 3.3mm;
-  line-height: 1.1;
+.id-card-front {
+  position: relative;
+}
+
+.nsry-title {
+  padding: 0;
+  font-size: 4.2mm;
+  line-height: 1;
   font-weight: 700;
   text-align: center;
-  letter-spacing: 0.04mm;
+  letter-spacing: 0.03mm;
 }
 
-.id-card-content {
+.nsry-front-top {
   display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 1.3mm;
-  min-height: 0;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 2mm;
 }
 
-.id-card-left {
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  gap: 0.75mm;
-}
-
-.id-card-photo {
-  width: 24mm;
-  height: 24mm;
-  border-radius: 1mm;
+.nsry-logo {
+  width: 18mm;
+  height: 18mm;
   object-fit: cover;
-  border: 0.35mm solid #1f4e7f;
+  border-radius: 50%;
+  border: 0.22mm solid #4b4b4b;
+  justify-self: center;
+}
+
+.nsry-photo {
+  width: 18mm;
+  height: 20mm;
+  object-fit: cover;
+  border: 0.22mm solid #4b4b4b;
+  justify-self: center;
+}
+
+.nsry-barcode-block {
+  display: grid;
+  gap: 0.25mm;
 }
 
 .id-card-barcode-wrap {
-  width: 30mm;
-  height: 9.2mm;
-  border: 0.25mm solid #95afcc;
-  border-radius: 0.6mm;
-  background: #ffffff;
+  width: 100%;
+  height: 10.5mm;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -536,58 +598,112 @@ tbody .sticky-actions {
   height: 100%;
 }
 
-.id-card-barcode-text {
+.nsry-barcode-text {
   margin: 0;
-  font-size: 2.35mm;
+  font-size: 2mm;
   line-height: 1;
   font-weight: 700;
-  letter-spacing: 0.09mm;
+  letter-spacing: 0.06mm;
   text-align: center;
 }
 
-.id-card-details {
-  min-height: 0;
-  display: grid;
-  align-content: start;
-  gap: 0.7mm;
-  font-size: 2.45mm;
-  line-height: 1.15;
+.nsry-info-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 2.1mm;
+  line-height: 2.15;
 }
 
-.id-card-details p {
+.nsry-info-table th,
+.nsry-info-table td {
+  border: 0;
+  border-bottom: 0;
   margin: 0;
+  padding: 0.5mm 0;
+  text-align: left;
+  vertical-align: top;
 }
 
-.id-card-field {
-  display: grid;
-  grid-template-columns: 10.7mm 1fr;
-  gap: 0.6mm;
-  align-items: start;
-}
-
-.id-card-label {
+.nsry-info-table th {
+  width: 18mm;
   font-weight: 700;
+  padding-right: 1.2mm;
+  background: transparent;
 }
 
-.id-card-value {
-  white-space: normal;
+.nsry-info-table td {
+  font-weight: 400;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
-.aadhar-value {
-  letter-spacing: 0.05mm;
+.nsry-issuing-authority {
+  margin: 0;
+  border-top: 0.22mm solid #4b4b4b;
+  padding-top: 0.5mm;
+  padding-bottom: 0.5mm;
+  font-size: 2.15mm;
   font-weight: 700;
+  line-height: 1.1;
 }
 
-.employee-name {
-  margin: 0 0 0.35mm;
-  font-size: 3.2mm;
-  line-height: 1.1;
+.id-card-backside {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 1mm;
+}
+
+.nsry-back-title {
+  padding: 0;
+  font-size: 2.5mm;
+  line-height: 1.05;
   font-weight: 700;
   text-align: center;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  text-decoration: underline;
+  letter-spacing: 0.03mm;
+}
+
+.nsry-back-list {
+  margin: 0;
+  padding-left: 4.2mm;
+  display: grid;
+  gap: 0.45mm;
+  font-size: 2.4mm;
+  line-height: 1.2;
+}
+
+.nsry-back-list li {
+  margin: 0;
+}
+
+.nsry-validity-heading {
+  margin: 0;
+  font-size: 3.8mm;
+  line-height: 1;
+  text-align: center;
+}
+
+.nsry-validity-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 2.55mm;
+}
+
+.nsry-validity-table th,
+.nsry-validity-table td {
+  border: 0.23mm solid #4b4b4b;
+  padding: 0.9mm 0.8mm;
+  text-align: left;
+  height: 6.2mm;
+}
+
+.nsry-validity-table th {
+  height: auto;
+  text-align: center;
+  font-weight: 700;
+  background: #f7f5ef;
 }
 
 @media (max-width: 1280px) {
@@ -631,13 +747,13 @@ tbody .sticky-actions {
 
 @media print {
   @page {
-    size: 53.98mm 85.60mm;
+    size: 107.96mm 85.60mm;
     margin: 0;
   }
 
   html,
   body {
-    width: 53.98mm;
+    width: 107.96mm;
     height: 85.60mm;
     margin: 0;
     padding: 0;
@@ -645,9 +761,16 @@ tbody .sticky-actions {
   }
 
   .id-card-page {
-    min-height: auto;
+    display: block;
+    min-height: 0;
     padding: 0;
     margin: 0;
+    gap: 0;
+  }
+
+  .id-card-stack {
+    display: grid;
+    grid-template-columns: repeat(2, 53.98mm);
     gap: 0;
   }
 

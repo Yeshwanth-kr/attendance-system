@@ -44,6 +44,11 @@ export const api = {
   verifyAdminSession: () => request('/api/admin-auth/verify'),
   listEmployees: () => request('/api/employees'),
   getEmployeeByBarcode: (barcodeId) => request(`/api/employees/barcode/${encodeURIComponent(barcodeId)}`),
+  uploadEmployeePhoto: (payload) =>
+    request('/api/employees/upload-photo', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
   createEmployee: (payload) => request('/api/employees', { method: 'POST', body: JSON.stringify(payload) }),
   updateEmployee: (id, payload) => request(`/api/employees/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   deleteEmployee: (id) => request(`/api/employees/${id}`, { method: 'DELETE' }),

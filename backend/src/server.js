@@ -1,8 +1,11 @@
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
+import fs from 'fs/promises';
 import http from 'http';
+import path from 'path';
 import { Server as SocketIOServer } from 'socket.io';
+import { fileURLToPath } from 'url';
 import sequelize from './config/database.js';
 import adminAuthRouter from './routes/adminAuth.js';
 import employeesRouter from './routes/employees.js';
@@ -16,6 +19,11 @@ dotenv.config();
 
 const PORT = Number(process.env.PORT || 4000);
 const CORS_ORIGIN = process.env.CORS_ORIGIN || 'http://localhost:5173';
+const JSON_BODY_LIMIT = process.env.JSON_BODY_LIMIT || '10mb';
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const backendRoot = path.resolve(__dirname, '..');
+const uploadsRoot = path.join(backendRoot, 'uploads');
 
 const app = express();
 const server = http.createServer(app);
@@ -34,7 +42,8 @@ app.use(
     origin: CORS_ORIGIN
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: JSON_BODY_LIMIT }));
+app.use('/uploads', express.static(uploadsRoot));
 
 app.get('/api/health', (req, res) => {
   res.json({ data: { status: 'ok' } });
@@ -86,6 +95,7 @@ async function ensureEmployeeColumns() {
     'ADD COLUMN photo_url VARCHAR(1024) NULL',
     'ADD COLUMN aadhar_number VARCHAR(20) NULL',
     'ADD COLUMN designation VARCHAR(200) NULL',
+    'ADD COLUMN contact_number VARCHAR(20) NULL',
     'ADD COLUMN firm_name VARCHAR(200) NULL',
     'ADD COLUMN start_date DATE NULL',
     'ADD COLUMN police_verification_validity DATE NULL'
@@ -109,10 +119,15 @@ async function ensureEmployeeColumns() {
   }
 }
 
+async function ensureUploadFolders() {
+  await fs.mkdir(path.join(uploadsRoot, 'employees'), { recursive: true });
+}
+
 async function start() {
   try {
     await sequelize.authenticate();
     await ensureEmployeeColumns();
+    await ensureUploadFolders();
     await sequelize.sync();
 
     server.listen(PORT, () => {

@@ -38,6 +38,12 @@ ADMIN_PASSWORD=your_strong_password
 cp frontend/.env.example frontend/.env
 ```
 
+Set organization name for ID card text in `frontend/.env`:
+
+```env
+VITE_ORGANIZATION_NAME=NSRY PORT BLAIR
+```
+
 4. Install dependencies:
 
 ```bash
@@ -86,12 +92,15 @@ Tables are auto-created by Sequelize on backend startup:
 - `GET /api/employees`
 - `GET /api/employees/:id`
 - `GET /api/employees/barcode/:barcodeId`
+- `POST /api/employees/upload-photo`
 - `POST /api/employees`
 - `PUT /api/employees/:id`
 - `DELETE /api/employees/:id`
 - Employee payload supports optional `photo_url` (HTTP/HTTPS URL or `data:image/...` URL)
 - Employee payload requires `aadhar_number`, `designation`, `firm_name`, `start_date`, and `police_verification_validity`
 - Requires admin bearer token
+- Uploaded photos are stored in `backend/uploads/employees/` with naming format:
+  - `emp_<barcode>_<YYYYMMDD_HHMMSS>_<random>.ext`
 
 ### Stats
 
@@ -121,7 +130,7 @@ Tables are auto-created by Sequelize on backend startup:
 
 ## Frontend Views
 
-- `/admin`: Employee CRUD (including photo URL), live logs, present/total stats, name search, and multi-field employee filters
+- `/admin`: Employee CRUD (including photo upload), live logs, present/total stats, name search, and multi-field employee filters
 - `/display/in`: Large-text entry display showing persistent last IN event with employee profile details and photo
 - `/display/out`: Large-text exit display showing persistent last OUT event with employee profile details and photo
 - `/admin/id-card/:barcodeId`: Printable employee ID card (Marine Dockyard(SVP)) with employee photo, barcode, and profile details

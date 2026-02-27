@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { clearAdminSession, getAdminToken } from '../lib/adminAuth.js';
 import { api } from '../lib/api.js';
@@ -11,6 +11,7 @@ const initialForm = {
   department: '',
   aadhar_number: '',
   designation: '',
+  contact_number: '',
   firm_name: '',
   start_date: '',
   police_verification_validity: '',
@@ -104,6 +105,23 @@ function getValidityBucket(dateValue) {
   return 'valid';
 }
 
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const raw = String(reader.result || '');
+      const base64Content = raw.includes(',') ? raw.split(',')[1] : raw;
+      if (!base64Content) {
+        reject(new Error('Invalid file content'));
+        return;
+      }
+      resolve(base64Content);
+    };
+    reader.onerror = () => reject(new Error('Failed to read selected image file'));
+    reader.readAsDataURL(file);
+  });
+}
+
 function AdminPage() {
   const navigate = useNavigate();
   const [employees, setEmployees] = useState([]);
@@ -120,10 +138,14 @@ function AdminPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [logsError, setLogsError] = useState('');
+  const [selectedPhotoFile, setSelectedPhotoFile] = useState(null);
+  const [photoInputKey, setPhotoInputKey] = useState(0);
   const [employeeFilters, setEmployeeFilters] = useState(initialEmployeeFilters);
   const [logFilters, setLogFilters] = useState(initialLogFilters);
   const [logsLoading, setLogsLoading] = useState(true);
   const logFiltersRef = useRef(initialLogFilters);
+  const addEmployeePanelRef = useRef(null);
+  const [employeesPanelHeight, setEmployeesPanelHeight] = useState(0);
 
   const sortedLogs = useMemo(
     () => [...logs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)),
@@ -323,8 +345,41 @@ function AdminPage() {
     };
   }, [navigate]);
 
+  useLayoutEffect(() => {
+    const panelNode = addEmployeePanelRef.current;
+    if (!panelNode) {
+      return undefined;
+    }
+
+    const syncPanelHeight = () => {
+      const nextHeight = Math.round(panelNode.getBoundingClientRect().height);
+      setEmployeesPanelHeight((previousHeight) =>
+        previousHeight === nextHeight ? previousHeight : nextHeight
+      );
+    };
+
+    syncPanelHeight();
+    window.addEventListener('resize', syncPanelHeight);
+
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        window.removeEventListener('resize', syncPanelHeight);
+      };
+    }
+
+    const resizeObserver = new ResizeObserver(syncPanelHeight);
+    resizeObserver.observe(panelNode);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', syncPanelHeight);
+    };
+  }, []);
+
   function resetForm() {
     setForm(initialForm);
+    setSelectedPhotoFile(null);
+    setPhotoInputKey((prev) => prev + 1);
     setEditingId(null);
   }
 
@@ -370,10 +425,23 @@ function AdminPage() {
     setError('');
 
     try {
+      const payload = { ...form };
+
+      if (selectedPhotoFile) {
+        const fileData = await readFileAsBase64(selectedPhotoFile);
+        const uploadResult = await api.uploadEmployeePhoto({
+          barcode_id: form.barcode_id,
+          file_name: selectedPhotoFile.name,
+          mime_type: selectedPhotoFile.type,
+          file_data: fileData
+        });
+        payload.photo_url = uploadResult?.photo_url || '';
+      }
+
       if (editingId) {
-        await api.updateEmployee(editingId, form);
+        await api.updateEmployee(editingId, payload);
       } else {
-        await api.createEmployee(form);
+        await api.createEmployee(payload);
       }
 
       const employeesData = await api.listEmployees();
@@ -399,6 +467,7 @@ function AdminPage() {
       department: employee.department,
       aadhar_number: employee.aadhar_number || '',
       designation: employee.designation || '',
+      contact_number: employee.contact_number || '',
       firm_name: employee.firm_name || '',
       start_date: employee.start_date || '',
       police_verification_validity: employee.police_verification_validity || '',
@@ -406,6 +475,8 @@ function AdminPage() {
       expiry_date: employee.expiry_date,
       is_active: employee.is_active
     });
+    setSelectedPhotoFile(null);
+    setPhotoInputKey((prev) => prev + 1);
   }
 
   async function handleDelete(employeeId) {
@@ -458,7 +529,7 @@ function AdminPage() {
           </div>
         </div>
         <div>
-          <button type="button" className="secondary" onClick={handleLogout}>
+          <button type="button" className="danger" onClick={handleLogout}>
             Logout
           </button>
         </div>
@@ -467,7 +538,7 @@ function AdminPage() {
       {error ? <div className="error-banner">{error}</div> : null}
 
       <section className="grid-layout">
-        <article className="panel">
+        <article className="panel employee-form-panel" ref={addEmployeePanelRef}>
           <h2>{editingId ? 'Edit Employee' : 'Add Employee'}</h2>
           <form onSubmit={handleSubmit} className="employee-form">
             <label>
@@ -487,17 +558,41 @@ function AdminPage() {
             </label>
 
             <label>
-              Department
+              Firm Name
               <input
-                name="department"
-                value={form.department}
+                name="firm_name"
+                value={form.firm_name}
                 onChange={handleInputChange}
+                placeholder="ABC Marine Services"
                 required
               />
             </label>
 
             <label>
-              Aadhar Number
+              Upload Photo
+              <input
+                key={photoInputKey}
+                type="file"
+                accept="image/jpeg,image/jpg,image/png,image/webp"
+                onChange={(event) => {
+                  const nextFile = event.target.files?.[0] || null;
+                  setSelectedPhotoFile(nextFile);
+                }}
+              />
+            </label>
+            <p className="photo-upload-hint">
+              {selectedPhotoFile
+                ? `Selected file: ${selectedPhotoFile.name}`
+                : form.photo_url
+                  ? 'Existing photo will be kept unless you choose a new file.'
+                  : 'Supported formats: JPG, PNG, WEBP (max 5MB).'}
+            </p>
+            {form.photo_url ? (
+              <img src={form.photo_url} alt="Employee preview" className="employee-photo-preview" />
+            ) : null}
+
+            <label>
+              Adhaar Number
               <input
                 name="aadhar_number"
                 value={form.aadhar_number}
@@ -506,6 +601,30 @@ function AdminPage() {
                 inputMode="numeric"
                 pattern="[0-9]{12}"
                 maxLength={12}
+                required
+              />
+            </label>
+
+            <label>
+              Contact Number
+              <input
+                name="contact_number"
+                value={form.contact_number}
+                onChange={handleInputChange}
+                placeholder="9876543210"
+                inputMode="numeric"
+                pattern="[0-9]{10,15}"
+                maxLength={15}
+                required
+              />
+            </label>
+
+            <label>
+              Department
+              <input
+                name="department"
+                value={form.department}
+                onChange={handleInputChange}
                 required
               />
             </label>
@@ -522,12 +641,12 @@ function AdminPage() {
             </label>
 
             <label>
-              Firm Name
+              Police Verification Validity
               <input
-                name="firm_name"
-                value={form.firm_name}
+                type="date"
+                name="police_verification_validity"
+                value={form.police_verification_validity}
                 onChange={handleInputChange}
-                placeholder="ABC Marine Services"
                 required
               />
             </label>
@@ -540,28 +659,6 @@ function AdminPage() {
                 value={form.start_date}
                 onChange={handleInputChange}
                 required
-              />
-            </label>
-
-            <label>
-              Police Verification Validity
-              <input
-                type="date"
-                name="police_verification_validity"
-                value={form.police_verification_validity}
-                onChange={handleInputChange}
-                required
-              />
-            </label>
-
-            <label>
-              Photo URL
-              <input
-                type="url"
-                name="photo_url"
-                value={form.photo_url}
-                onChange={handleInputChange}
-                placeholder="https://example.com/employee.jpg"
               />
             </label>
 
@@ -597,7 +694,10 @@ function AdminPage() {
           </form>
         </article>
 
-        <article className="panel table-panel">
+        <article
+          className="panel table-panel"
+          style={employeesPanelHeight ? { height: `${employeesPanelHeight}px` } : undefined}
+        >
           <h2>Employees</h2>
           <div className="employee-search-row">
             <label>
@@ -684,69 +784,71 @@ function AdminPage() {
             </button>
           </div>
 
-          {loading ? (
-            <p>Loading employees...</p>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Barcode</th>
-                  <th>Name</th>
-                  <th>Department</th>
-                  <th>Firm</th>
-                  <th>Start Date</th>
-                  <th>Police Verification</th>
-                  <th>Expiry</th>
-                  <th>Status</th>
-                  <th className="sticky-actions">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredEmployees.length === 0 ? (
+          <div className="employees-table-scroll">
+            {loading ? (
+              <p>Loading employees...</p>
+            ) : (
+              <table>
+                <thead>
                   <tr>
-                    <td colSpan="10">
-                      {employees.length === 0
-                        ? 'No employees found.'
-                        : 'No employees match current search/filter criteria.'}
-                    </td>
+                    <th>Barcode</th>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Firm</th>
+                    <th>Start Date</th>
+                    <th>Police Verification</th>
+                    <th>Expiry</th>
+                    <th>Status</th>
+                    <th className="sticky-actions">Actions</th>
                   </tr>
-                ) : (
-                  filteredEmployees.map((employee) => (
-                    <tr key={employee.id}>
-                      <td>{employee.barcode_id}</td>
-                      <td>{employee.name}</td>
-                      <td>{employee.department}</td>
-                      <td>{employee.firm_name || '-'}</td>
-                      <td>{formatDate(employee.start_date)}</td>
-                      <td>{formatDate(employee.police_verification_validity)}</td>
-                      <td>{formatDate(employee.expiry_date)}</td>
-                      <td>{employee.is_active ? 'Active' : 'Inactive'}</td>
-                      <td className="action-buttons sticky-actions">
-                        <button type="button" onClick={() => handleEdit(employee)} className="secondary">
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(employee.id)}
-                          className="danger"
-                        >
-                          Delete
-                        </button>
-                        <a
-                          href={`/admin/id-card/${encodeURIComponent(employee.barcode_id)}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="id-link"
-                        >
-                          ID Card
-                        </a>
+                </thead>
+                <tbody>
+                  {filteredEmployees.length === 0 ? (
+                    <tr>
+                      <td colSpan="10">
+                        {employees.length === 0
+                          ? 'No employees found.'
+                          : 'No employees match current search/filter criteria.'}
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          )}
+                  ) : (
+                    filteredEmployees.map((employee) => (
+                      <tr key={employee.id}>
+                        <td>{employee.barcode_id}</td>
+                        <td>{employee.name}</td>
+                        <td>{employee.department}</td>
+                        <td>{employee.firm_name || '-'}</td>
+                        <td>{formatDate(employee.start_date)}</td>
+                        <td>{formatDate(employee.police_verification_validity)}</td>
+                        <td>{formatDate(employee.expiry_date)}</td>
+                        <td>{employee.is_active ? 'Active' : 'Inactive'}</td>
+                        <td className="action-buttons sticky-actions">
+                          <button type="button" onClick={() => handleEdit(employee)} className="secondary">
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(employee.id)}
+                            className="danger"
+                          >
+                            Delete
+                          </button>
+                          <a
+                            href={`/admin/id-card/${encodeURIComponent(employee.barcode_id)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="id-link"
+                          >
+                            ID Card
+                          </a>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            )}
+          </div>
         </article>
       </section>
 
